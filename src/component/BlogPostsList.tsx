@@ -163,6 +163,14 @@ const ALL_POSTS: Post[] = [
 
 const POSTS_PER_PAGE = 6;
 
+const CATEGORIES = ["All", "Design", "Engineering", "Product", "Growth", "Marketing"];
+
+const SORT_OPTIONS: { value: "latest" | "oldest" | "popular"; label: string }[] = [
+  { value: "latest", label: "Latest" },
+  { value: "oldest", label: "Oldest" },
+  { value: "popular", label: "Longest read" },
+];
+
 const categoryColors: Record<string, string> = {
   Design: "bg-violet-100 text-violet-700",
   Engineering: "bg-sky-100 text-sky-700",
@@ -171,13 +179,21 @@ const categoryColors: Record<string, string> = {
   Marketing: "bg-rose-100 text-rose-700",
 };
 
+const categoryActiveColors: Record<string, string> = {
+  Design: "bg-violet-600 text-white shadow-sm shadow-violet-200",
+  Engineering: "bg-sky-600 text-white shadow-sm shadow-sky-200",
+  Product: "bg-amber-600 text-white shadow-sm shadow-amber-200",
+  Growth: "bg-emerald-600 text-white shadow-sm shadow-emerald-200",
+  Marketing: "bg-rose-600 text-white shadow-sm shadow-rose-200",
+};
+
 // ── Grid Card ──────────────────────────────────────────────
 const GridCard: React.FC<{ post: Post }> = ({ post }) => (
   <a
     href="blog-details/pp"
     className="group flex flex-col bg-white rounded-2xl overflow-hidden border border-gray-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
   >
-    <div className="relative overflow-hidden h-48 bg-gray-100 flex-shrink-0">
+    <div className="relative overflow-hidden h-48 bg-gray-100 shrink-0">
       <img
         src={post.image}
         alt={post.title}
@@ -232,7 +248,7 @@ const ListCard: React.FC<{ post: Post }> = ({ post }) => (
     href="blog-details/pp"
     className="group flex gap-4 sm:gap-6 bg-white rounded-2xl overflow-hidden border border-gray-100 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 p-4 sm:p-5"
   >
-    <div className="relative overflow-hidden rounded-xl bg-gray-100 flex-shrink-0 w-28 h-28 sm:w-36 sm:h-36">
+    <div className="relative overflow-hidden rounded-xl bg-gray-100 shrink-0 w-28 h-28 sm:w-36 sm:h-36">
       <img
         src={post.image}
         alt={post.title}
@@ -270,7 +286,7 @@ const ListCard: React.FC<{ post: Post }> = ({ post }) => (
         <img
           src={`https://picsum.photos/id/${post.authorAvatar}/40/40`}
           alt={post.author}
-          className="w-6 h-6 rounded-full object-cover ring-1 ring-gray-200 flex-shrink-0"
+          className="w-6 h-6 rounded-full object-cover ring-1 ring-gray-200 shrink-0"
         />
         <p className="text-xs font-semibold text-gray-600">{post.author}</p>
         <span className="text-gray-300 text-xs">·</span>
@@ -380,6 +396,83 @@ const Pagination: React.FC<{
   );
 };
 
+// ── Sort Dropdown ──────────────────────────────────────────
+const SortDropdown: React.FC<{
+  value: "latest" | "oldest" | "popular";
+  onChange: (v: "latest" | "oldest" | "popular") => void;
+}> = ({ value, onChange }) => {
+  const [open, setOpen] = useState(false);
+  const activeLabel = SORT_OPTIONS.find((o) => o.value === value)?.label;
+
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        onBlur={() => setTimeout(() => setOpen(false), 120)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        className="flex items-center gap-2 px-3.5 py-2 rounded-xl border border-gray-200 bg-white text-sm font-medium text-gray-600 hover:border-gray-300 hover:text-gray-900 transition-colors duration-150"
+      >
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M3 6h18M6 12h12M10 18h4" />
+        </svg>
+        {activeLabel}
+        <svg
+          width="12"
+          height="12"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={`transition-transform duration-150 ${open ? "rotate-180" : ""}`}
+        >
+          <polyline points="6,9 12,15 18,9" />
+        </svg>
+      </button>
+
+      {open && (
+        <ul
+          role="listbox"
+          className="absolute right-0 mt-2 w-40 bg-white border border-gray-100 rounded-xl shadow-lg overflow-hidden z-10"
+        >
+          {SORT_OPTIONS.map((opt) => (
+            <li key={opt.value}>
+              <button
+                type="button"
+                role="option"
+                aria-selected={value === opt.value}
+                onClick={() => {
+                  onChange(opt.value);
+                  setOpen(false);
+                }}
+                className={`w-full text-left px-3.5 py-2 text-sm transition-colors duration-100 ${
+                  value === opt.value
+                    ? "bg-indigo-50 text-indigo-700 font-semibold"
+                    : "text-gray-600 hover:bg-gray-50"
+                }`}
+              >
+                {opt.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+};
+
 // ── Main Component ─────────────────────────────────────────
 const BlogPostsList: React.FC = () => {
   const [layout, setLayout] = useState<"grid" | "list">("grid");
@@ -431,36 +524,62 @@ const BlogPostsList: React.FC = () => {
 
       <section className="bl-sans bg-gray-50 py-10 sm:py-14 min-h-screen">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          {/* ── Category filter ── */}
+          <div className="flex flex-wrap items-center gap-2 mb-6">
+            {CATEGORIES.map((cat) => {
+              const isActive = activeCategory === cat;
+              const activeClass =
+                cat === "All"
+                  ? "bg-gray-900 text-white shadow-sm"
+                  : (categoryActiveColors[cat] ?? "bg-gray-900 text-white shadow-sm");
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => handleCategory(cat)}
+                  aria-pressed={isActive}
+                  className={`px-3.5 py-1.5 rounded-full text-sm font-semibold transition-all duration-150 ${
+                    isActive
+                      ? activeClass
+                      : "bg-white text-gray-500 border border-gray-200 hover:border-gray-300 hover:text-gray-800"
+                  }`}
+                >
+                  {cat}
+                </button>
+              );
+            })}
+          </div>
+
           {/* ── Toolbar ── */}
-          <div className="flex  items-center justify-between gap-4 mb-8">
-
-              {/* ── Results count ── */}
-              <p className="text-xs text-gray-400 ">
-                Showing{" "}
-                <span className="font-semibold text-gray-600">
-                  {(page - 1) * POSTS_PER_PAGE + 1}–
-                  {Math.min(page * POSTS_PER_PAGE, filtered.length)}
-                </span>{" "}
-                of{" "}
-                <span className="font-semibold text-gray-600">
-                  {filtered.length}
-                </span>{" "}
-                posts
-                {activeCategory !== "All" && (
-                  <>
-                    {" "}
-                    in{" "}
-                    <span className="font-semibold text-indigo-600">
-                      {activeCategory}
-                    </span>
-                  </>
-                )}
-              </p>
-
+          <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
+            {/* ── Results count ── */}
+            <p className="text-xs text-gray-400 ">
+              Showing{" "}
+              <span className="font-semibold text-gray-600">
+                {filtered.length === 0 ? 0 : (page - 1) * POSTS_PER_PAGE + 1}–
+                {Math.min(page * POSTS_PER_PAGE, filtered.length)}
+              </span>{" "}
+              of{" "}
+              <span className="font-semibold text-gray-600">
+                {filtered.length}
+              </span>{" "}
+              posts
+              {activeCategory !== "All" && (
+                <>
+                  {" "}
+                  in{" "}
+                  <span className="font-semibold text-indigo-600">
+                    {activeCategory}
+                  </span>
+                </>
+              )}
+            </p>
 
             {/* Right controls */}
-            <div className="flex items-center gap-3 flex-shrink-0">
+            <div className="flex items-center gap-3 shrink-0">
+              <SortDropdown value={sortBy} onChange={handleSort} />
 
+              <div className="flex items-center gap-1 border-l border-gray-200 pl-3">
                 <button
                   type="button"
                   onClick={() => setLayout("grid")}
@@ -507,6 +626,7 @@ const BlogPostsList: React.FC = () => {
                     <line x1="3" y1="18" x2="21" y2="18" />
                   </svg>
                 </button>
+              </div>
             </div>
           </div>
 
